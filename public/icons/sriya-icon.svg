@@ -1,0 +1,52 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" shape-rendering="crispEdges">
+  <defs>
+    <linearGradient id="bg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#FF9FCB" />
+      <stop offset="52%" stop-color="#E5D1FF" />
+      <stop offset="100%" stop-color="#A8D8FF" />
+    </linearGradient>
+  </defs>
+  <rect width="512" height="512" rx="112" fill="url(#bg)" />
+  <circle cx="256" cy="256" r="196" fill="#FFF8F5" fill-opacity="0.72" />
+  <!-- Cute Pixel-Art Sriya Chibi Portrait -->
+  <!-- Back Hair -->
+  <rect x="148" y="136" width="216" height="236" rx="20" fill="#49302F" />
+  <rect x="164" y="152" width="184" height="206" rx="14" fill="#5D3C39" />
+  <!-- Pastel Pink Sweater & Collar -->
+  <rect x="172" y="328" width="168" height="104" rx="22" fill="#FF91BD" />
+  <rect x="218" y="328" width="76" height="26" rx="8" fill="#FFF8F5" />
+  <rect x="242" y="346" width="28" height="20" rx="6" fill="#FF6FAD" />
+  <!-- Warm Peach Face -->
+  <rect x="176" y="156" width="160" height="156" rx="34" fill="#FFD6C5" />
+  <!-- Glossy Bangs -->
+  <rect x="160" y="118" width="192" height="72" rx="26" fill="#49302F" />
+  <rect x="184" y="138" width="46" height="14" rx="6" fill="#79504B" />
+  <rect x="282" y="138" width="46" height="14" rx="6" fill="#79504B" />
+  <rect x="186" y="180" width="34" height="24" fill="#49302F" />
+  <rect x="236" y="180" width="42" height="18" fill="#49302F" />
+  <rect x="294" y="180" width="34" height="24" fill="#49302F" />
+  <!-- Heart Hair Clip -->
+  <rect x="292" y="160" width="36" height="20" rx="8" fill="#FF6FAD" />
+  <rect x="300" y="164" width="10" height="8" rx="3" fill="#FFFFFF" />
+  <!-- Large Sparkly Anime Eyes -->
+  <rect x="196" y="220" width="34" height="42" rx="10" fill="#49344A" />
+  <rect x="282" y="220" width="34" height="42" rx="10" fill="#49344A" />
+  <rect x="202" y="226" width="14" height="14" rx="4" fill="#FFFFFF" />
+  <rect x="288" y="226" width="14" height="14" rx="4" fill="#FFFFFF" />
+  <rect x="218" y="246" width="8" height="8" rx="3" fill="#FFFFFF" />
+  <rect x="304" y="246" width="8" height="8" rx="3" fill="#FFFFFF" />
+  <!-- Cute Thin-Framed Dark-Brown Spectacles -->
+  <rect x="184" y="210" width="58" height="58" rx="12" fill="#D9F2FF" fill-opacity="0.22" stroke="#3F2A24" stroke-width="6" />
+  <rect x="270" y="210" width="58" height="58" rx="12" fill="#D9F2FF" fill-opacity="0.22" stroke="#3F2A24" stroke-width="6" />
+  <rect x="242" y="232" width="28" height="6" rx="3" fill="#3F2A24" />
+  <rect x="192" y="218" width="10" height="6" rx="3" fill="#FFFFFF" fill-opacity="0.82" />
+  <rect x="278" y="218" width="10" height="6" rx="3" fill="#FFFFFF" fill-opacity="0.82" />
+  <!-- Soft Pink Blush & Smile -->
+  <rect x="184" y="264" width="28" height="14" rx="7" fill="#FF9FCB" fill-opacity="0.75" />
+  <rect x="300" y="264" width="28" height="14" rx="7" fill="#FF9FCB" fill-opacity="0.75" />
+  <rect x="242" y="278" width="28" height="10" rx="5" fill="#D96399" />
+  <!-- Sparkles -->
+  <rect x="92" y="96" width="22" height="22" rx="6" fill="#FFF8F5" />
+  <rect x="398" y="106" width="18" height="18" rx="5" fill="#FFD166" />
+  <rect x="392" y="388" width="24" height="24" rx="6" fill="#FF6FAD" />
+</svg>

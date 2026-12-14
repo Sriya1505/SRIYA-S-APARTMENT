@@ -1,0 +1,545 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    --pink-primary: #ff8fb8;
+    --pink-soft: #ffd1e3;
+    --blue-baby: #a8d8ff;
+    --blue-sky: #75bdf5;
+    --lavender: #c8b6ff;
+    --bg-pastel: #f7efff;
+    --text-ink: #394568;
+    --accent-hot: #ff6fae;
+  }
+
+  * {
+    box-sizing: border-box;
+  }
+
+  html,
+  body,
+  #root {
+    width: 100%;
+    height: 100%;
+    margin: 0;
+    padding: 0;
+    overflow-x: hidden;
+    font-family: 'Nunito', system-ui, -apple-system, sans-serif;
+    color: var(--text-ink);
+    background-color: var(--bg-pastel);
+  }
+}
+
+.pixel-crisp {
+  shape-rendering: crispEdges;
+  image-rendering: pixelated;
+}
+
+.font-pixel {
+  font-family: 'Silkscreen', monospace;
+}
+
+.font-handwritten {
+  font-family: 'Pacifico', 'Caveat', cursive;
+}
+
+.font-hand-sub {
+  font-family: 'Caveat', 'Nunito', cursive;
+}
+
+.font-luxury-display {
+  font-family: 'Playfair Display', Georgia, 'Times New Roman', serif;
+}
+
+/* Luxury Welcome Screen Border Shimmer & Button Light Sweep */
+@keyframes welcomeBorderPulse {
+  0%,
+  100% {
+    opacity: 0.7;
+    box-shadow: inset 0 0 28px rgba(255, 159, 203, 0.35), inset 0 0 64px rgba(168, 216, 255, 0.25);
+  }
+  50% {
+    opacity: 1;
+    box-shadow: inset 0 0 36px rgba(205, 187, 255, 0.45), inset 0 0 74px rgba(255, 159, 203, 0.32);
+  }
+}
+
+.animate-welcome-border-glow {
+  animation: welcomeBorderPulse 6s ease-in-out infinite;
+}
+
+@keyframes ctaShimmerSweep {
+  0% {
+    transform: translateX(-140%) skewX(-22deg);
+  }
+  55%,
+  100% {
+    transform: translateX(260%) skewX(-22deg);
+  }
+}
+
+.animate-cta-shimmer {
+  animation: ctaShimmerSweep 3.8s ease-in-out infinite;
+}
+
+/* Welcome Screen Lightweight Animations */
+@keyframes welcomeHeartFloat {
+  0% {
+    transform: translateY(18px) translateX(0px) scale(0.75);
+    opacity: 0;
+  }
+  20% {
+    opacity: 0.9;
+  }
+  80% {
+    opacity: 0.75;
+  }
+  100% {
+    transform: translateY(-110px) translateX(16px) scale(1.1);
+    opacity: 0;
+  }
+}
+
+.animate-welcome-heart {
+  animation: welcomeHeartFloat var(--heart-dur, 7.5s) ease-in-out var(--heart-delay, 0s) infinite;
+}
+
+@keyframes welcomeCloudPan {
+  0% {
+    transform: translateX(-14%);
+  }
+  50% {
+    transform: translateX(14%);
+  }
+  100% {
+    transform: translateX(-14%);
+  }
+}
+
+.animate-welcome-cloud {
+  animation: welcomeCloudPan var(--cloud-dur, 26s) ease-in-out var(--cloud-delay, 0s) infinite;
+}
+
+@keyframes welcomeHeartPulse {
+  0%,
+  100% {
+    transform: scale(1);
+  }
+  50% {
+    transform: scale(1.22);
+  }
+}
+
+.animate-heart-beat {
+  animation: welcomeHeartPulse 1.8s ease-in-out infinite;
+}
+
+@keyframes welcomeButtonBob {
+  0%,
+  100% {
+    transform: translateY(0px);
+  }
+  50% {
+    transform: translateY(-4px);
+  }
+}
+
+.animate-welcome-bob {
+  animation: welcomeButtonBob 2.6s ease-in-out infinite;
+}
+
+/* Ambient Pink-Blue Lighting Breathing */
+@keyframes ambientShift {
+  0%,
+  100% {
+    opacity: 0.48;
+    background: radial-gradient(
+      circle at 24% 28%,
+      rgba(255, 143, 184, 0.34),
+      rgba(168, 216, 255, 0.14) 50%,
+      transparent 75%
+    );
+  }
+  50% {
+    opacity: 0.56;
+    background: radial-gradient(
+      circle at 76% 32%,
+      rgba(117, 189, 245, 0.34),
+      rgba(200, 182, 255, 0.18) 50%,
+      transparent 75%
+    );
+  }
+}
+
+.animate-ambient-shift {
+  animation: ambientShift 12s ease-in-out infinite;
+}
+
+/* Clouds Drifting Outside Window */
+@keyframes cloudDriftSlow {
+  0% {
+    transform: translateX(-110px);
+  }
+  100% {
+    transform: translateX(460px);
+  }
+}
+
+@keyframes cloudDriftMid {
+  0% {
+    transform: translateX(-140px);
+  }
+  100% {
+    transform: translateX(460px);
+  }
+}
+
+.animate-cloud-slow {
+  animation: cloudDriftSlow 38s linear infinite;
+}
+
+.animate-cloud-mid {
+  animation: cloudDriftMid 26s linear infinite;
+}
+
+.animate-cloud-fast {
+  animation: cloudDriftSlow 21s linear infinite;
+}
+
+/* Plant Leaf Gentle Sway */
+@keyframes leafSway {
+  0%,
+  100% {
+    transform: rotate(-2.4deg);
+  }
+  50% {
+    transform: rotate(2.8deg);
+  }
+}
+
+@keyframes leafSwayAlt {
+  0%,
+  100% {
+    transform: rotate(2.5deg);
+  }
+  50% {
+    transform: rotate(-2.5deg);
+  }
+}
+
+.animate-leaf-sway {
+  transform-box: fill-box;
+  transform-origin: bottom center;
+  animation: leafSway 4.2s ease-in-out infinite;
+}
+
+.animate-leaf-sway-alt {
+  transform-box: fill-box;
+  transform-origin: bottom center;
+  animation: leafSwayAlt 3.6s ease-in-out infinite;
+}
+
+/* Ceiling Light Glow & Gentle Sway */
+@keyframes ceilingGlow {
+  0%,
+  100% {
+    opacity: 0.65;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 0.92;
+    transform: scale(1.03);
+  }
+}
+
+.animate-ceiling-glow {
+  transform-box: fill-box;
+  transform-origin: top center;
+  animation: ceilingGlow 4.8s ease-in-out infinite;
+}
+
+/* Monitor Screen Breathing Glow */
+@keyframes monitorGlowPinkBlue {
+  0%,
+  100% {
+    filter: drop-shadow(0 0 10px rgba(255, 143, 184, 0.55));
+  }
+  50% {
+    filter: drop-shadow(0 0 14px rgba(117, 189, 245, 0.65));
+  }
+}
+
+.animate-monitor-glow {
+  animation: monitorGlowPinkBlue 6s ease-in-out infinite;
+}
+
+/* Coffee Steam */
+@keyframes steamRise {
+  0% {
+    opacity: 0;
+    transform: translateY(4px) translateX(0);
+  }
+  30% {
+    opacity: 0.85;
+  }
+  70% {
+    opacity: 0.45;
+    transform: translateY(-10px) translateX(2px);
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-18px) translateX(-1px);
+  }
+}
+
+.animate-steam-1 {
+  animation: steamRise 2.6s ease-in-out infinite;
+}
+
+.animate-steam-2 {
+  animation: steamRise 2.6s ease-in-out 0.9s infinite;
+}
+
+.animate-steam-3 {
+  animation: steamRise 2.6s ease-in-out 1.7s infinite;
+}
+
+/* Floating Sparkles / Dust Particles */
+@keyframes floatParticle {
+  0% {
+    transform: translateY(0px) translateX(0px) scale(0.8);
+    opacity: 0;
+  }
+  20% {
+    opacity: 0.85;
+  }
+  80% {
+    opacity: 0.7;
+  }
+  100% {
+    transform: translateY(-58px) translateX(14px) scale(1.1);
+    opacity: 0;
+  }
+}
+
+.animate-particle {
+  animation: floatParticle var(--dur, 9s) ease-in-out var(--delay, 0s) infinite;
+}
+
+/* PC Fan Spin */
+@keyframes spinSlow {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.animate-fan-spin {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: spinSlow 2.4s linear infinite;
+}
+
+/* Cat Tail Wag */
+@keyframes tailWag {
+  0%,
+  100% {
+    transform: rotate(-6deg);
+  }
+  50% {
+    transform: rotate(10deg);
+  }
+}
+
+.animate-tail-wag {
+  transform-box: fill-box;
+  transform-origin: left bottom;
+  animation: tailWag 3.2s ease-in-out infinite;
+}
+
+/* Star Twinkle */
+@keyframes twinkle {
+  0%,
+  100% {
+    opacity: 0.25;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+
+.animate-twinkle {
+  animation: twinkle var(--twinkle-dur, 2.8s) ease-in-out var(--twinkle-delay, 0s) infinite;
+}
+
+/* Interactive Object Hover Polish */
+.interactive-hotspot {
+  cursor: pointer;
+  transition: filter 0.22s ease, transform 0.22s cubic-bezier(0.34, 1.56, 0.64, 1);
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+.interactive-hotspot:hover {
+  filter: drop-shadow(0 0 10px rgba(255, 111, 174, 0.65)) brightness(1.04);
+}
+
+.interactive-hotspot:focus-visible {
+  outline: none;
+  filter: drop-shadow(0 0 12px rgba(117, 189, 245, 0.9));
+}
+
+/* Hotspot Guide Pulse */
+@keyframes hotspotPulse {
+  0%,
+  100% {
+    transform: scale(0.92);
+    opacity: 0.9;
+  }
+  50% {
+    transform: scale(1.18);
+    opacity: 0.45;
+  }
+}
+
+.animate-hotspot-ring {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: hotspotPulse 2s ease-in-out infinite;
+}
+
+/* Music Note Float */
+@keyframes noteFloat {
+  0% {
+    opacity: 0;
+    transform: translateY(4px) scale(0.8);
+  }
+  25% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-28px) translateX(8px) scale(1.15);
+  }
+}
+
+.animate-note-1 {
+  animation: noteFloat 2.1s ease-out infinite;
+}
+.animate-note-2 {
+  animation: noteFloat 2.1s ease-out 0.7s infinite;
+}
+.animate-note-3 {
+  animation: noteFloat 2.1s ease-out 1.4s infinite;
+}
+
+/* Glassmorphism Panel */
+.glass-pastel {
+  background: rgba(255, 255, 255, 0.78);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border: 1.5px solid rgba(255, 209, 227, 0.85);
+}
+
+.glass-pastel-night {
+  background: rgba(29, 27, 58, 0.84);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border: 1.5px solid rgba(200, 182, 255, 0.32);
+}
+
+/* Subtle Custom Scrollbar */
+::-webkit-scrollbar {
+  width: 7px;
+  height: 7px;
+}
+
+::-webkit-scrollbar-track {
+  background: rgba(200, 182, 255, 0.16);
+  border-radius: 999px;
+}
+
+::-webkit-scrollbar-thumb {
+  background: linear-gradient(180deg, #ff8fb8, #75bdf5);
+  border-radius: 999px;
+}
+
+
+/* ==================== MOBILE PWA SAFE-AREA & ADAPTIVE GRAPHICS ==================== */
+:root {
+  --sat: env(safe-area-inset-top, 0px);
+  --sab: env(safe-area-inset-bottom, 0px);
+  --sal: env(safe-area-inset-left, 0px);
+  --sar: env(safe-area-inset-right, 0px);
+}
+
+html,
+body {
+  overscroll-behavior: none;
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+}
+
+.safe-top {
+  padding-top: max(0.5rem, var(--sat));
+}
+
+.safe-bottom {
+  padding-bottom: max(0.5rem, var(--sab));
+}
+
+/* Battery-conscious adaptive graphics modes (Low / Medium / High) */
+html.gfx-low .animate-ambient-shift,
+html.gfx-low .animate-leaf-sway,
+html.gfx-low .animate-twinkle,
+html.gfx-low .animate-welcome-cloud,
+html.gfx-low .animate-welcome-heart {
+  animation: none !important;
+}
+
+html.gfx-low .glass-pastel,
+html.gfx-low .glass-pastel-night {
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+
+html.gfx-medium .animate-ambient-shift {
+  animation: none !important;
+}
+
+/* ==================== POINT-AND-CLICK HOVER GLOW & RIPPLE FEEDBACK ==================== */
+.interactive-hotspot {
+  cursor: pointer;
+  transition: filter 0.16s ease, opacity 0.16s ease;
+}
+
+.interactive-hotspot:hover {
+  filter: drop-shadow(0 0 6px rgba(255, 111, 173, 0.52)) brightness(1.03);
+}
+
+.interactive-hotspot:active {
+  filter: drop-shadow(0 0 9px rgba(168, 216, 255, 0.7)) brightness(0.98);
+}
+
+@keyframes clickRippleExpand {
+  0% {
+    opacity: 0.92;
+    stroke-width: 3;
+    transform: scale(0.45);
+  }
+  100% {
+    opacity: 0;
+    stroke-width: 0.6;
+    transform: scale(1.65);
+  }
+}
+
+.click-ripple-ring {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: clickRippleExpand 0.52s ease-out forwards;
+}
