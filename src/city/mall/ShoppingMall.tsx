@@ -895,7 +895,23 @@ export const ShoppingMall: React.FC<ShoppingMallProps> = ({ onExitToCity }) => {
       )}
 
       {/* Panoramic Grand Dubai × Seoul × Paris 3-Floor Mall Architecture SVG */}
-      <svg viewBox={`${cameraX} 0 ${viewportW} ${WORLD_H}`} preserveAspectRatio="xMidYMid slice" className="w-full h-full block pixel-crisp">
+      <svg
+        viewBox={`${cameraX} 0 ${viewportW} ${WORLD_H}`}
+        preserveAspectRatio="xMidYMid slice"
+        style={{ touchAction: 'none' }}
+        onPointerMove={(e) => {
+          if (e.buttons === 0 && e.pointerType === 'mouse') return;
+          if (enteredStore || modalTab !== null) return;
+          const r = e.currentTarget.getBoundingClientRect();
+          const wx = cameraX + ((e.clientX - r.left) / r.width) * viewportW;
+          const wy = ((e.clientY - r.top) / r.height) * WORLD_H;
+          targetRef.current = {
+            x: Math.max(CONCOURSE_BOUNDS.minX, Math.min(CONCOURSE_BOUNDS.maxX, wx)),
+            y: Math.max(CONCOURSE_BOUNDS.minY, Math.min(CONCOURSE_BOUNDS.maxY, wy)),
+          };
+        }}
+        className="w-full h-full block pixel-crisp"
+      >
         <defs>
           <pattern id="mallWhiteMarble" width="96" height="96" patternUnits="userSpaceOnUse">
             <rect width="96" height="96" fill="#FFFDF9" />

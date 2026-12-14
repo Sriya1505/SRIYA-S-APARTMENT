@@ -8,6 +8,7 @@ interface MobileActionControlsProps {
   onRunChange: (running: boolean) => void;
   onOpenPhone: () => void;
   onOpenInventory: () => void;
+  interactLabel?: string;
 }
 
 export const MobileActionControls: React.FC<MobileActionControlsProps> = ({
@@ -16,6 +17,7 @@ export const MobileActionControls: React.FC<MobileActionControlsProps> = ({
   onRunChange,
   onOpenPhone,
   onOpenInventory,
+  interactLabel = 'Interact',
 }) => {
   const { settings, vibrate } = useMobile();
   const [running, setRunning] = useState(false);
@@ -146,7 +148,7 @@ export const MobileActionControls: React.FC<MobileActionControlsProps> = ({
           aria-label="Interact / Open Door"
         >
           <Hand className="w-5 h-5" />
-          <span className="font-pixel text-[7px] mt-0.5">Interact</span>
+          <span className="font-pixel text-[7px] mt-0.5 leading-none">{interactLabel}</span>
         </button>
       </div>
     </div>

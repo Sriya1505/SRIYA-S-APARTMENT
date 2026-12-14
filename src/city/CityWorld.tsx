@@ -85,6 +85,9 @@ export const CityWorld: React.FC = () => {
   const { snapApartmentPhoto } = usePersonal();
   const {
     settings: mobileSettings,
+    viewportWidth,
+    viewportHeight,
+    deviceLayout,
     shouldShowTouchControls,
     mobileHubOpen,
   } = useMobile();
@@ -141,6 +144,14 @@ export const CityWorld: React.FC = () => {
 
   const heldKeysRef = useRef<Set<NormalizedMoveKey>>(new Set());
   const touchDirRef = useRef<{ dx: number; dy: number }>({ dx: 0, dy: 0 });
+  const fingerDragRef = useRef<{ dx: number; dy: number }>({ dx: 0, dy: 0 });
+  const cityPointerRef = useRef<{
+    pointerId: number;
+    startX: number;
+    startY: number;
+    dragging: boolean;
+  } | null>(null);
+  const justDraggedCityRef = useRef(false);
   const touchRunRef = useRef(false);
   const posRef = useRef(pos);
   const facingRef = useRef(facing);
@@ -384,8 +395,13 @@ export const CityWorld: React.FC = () => {
 
       if (!uiLockedRef.current) {
         const keys = heldKeysRef.current;
-        let vx = touchDirRef.current.dx;
-        let vy = touchDirRef.current.dy;
+        let vx = touchDirRef.current.dx + fingerDragRef.current.dx;
+        let vy = touchDirRef.current.dy + fingerDragRef.current.dy;
+        const mag = Math.hypot(vx, vy);
+        if (mag > 1) {
+          vx /= mag;
+          vy /= mag;
+        }
         if (keys.has('left')) vx -= 1;
         if (keys.has('right')) vx += 1;
         if (keys.has('up')) vy -= 1;
@@ -475,7 +491,19 @@ export const CityWorld: React.FC = () => {
     return () => window.cancelAnimationFrame(rafId);
   }, []);
 
-  const { camX, camY } = computeCityCamera(pos.x, pos.y);
+  const cityAspect = Math.max(0.4, Math.min(2.4, viewportWidth / Math.max(1, viewportHeight)));
+  const cityViewH =
+    deviceLayout === 'mobile-landscape' ? 760 : CITY_VIEW_H;
+  const cityViewW =
+    deviceLayout === 'mobile-portrait'
+      ? Math.max(460, Math.min(CITY_VIEW_W, Math.round(cityViewH * cityAspect)))
+      : deviceLayout === 'mobile-landscape'
+        ? Math.max(760, Math.min(CITY_VIEW_W, Math.round(cityViewH * cityAspect)))
+        : deviceLayout === 'tablet' && cityAspect < 1.15
+          ? Math.max(720, Math.min(CITY_VIEW_W, Math.round(cityViewH * cityAspect)))
+          : CITY_VIEW_W;
+
+  const { camX, camY } = computeCityCamera(pos.x, pos.y, cityViewW, cityViewH);
   const isNight = state.timeOfDay === 'night';
   const isEvening = state.timeOfDay === 'evening';
   const isRain = state.weather === 'rain';
@@ -490,15 +518,71 @@ export const CityWorld: React.FC = () => {
     );
   };
 
+  const clientToCitySvg = (svg: SVGSVGElement, clientX: number, clientY: number) => {
+    const pt = svg.createSVGPoint();
+    pt.x = clientX;
+    pt.y = clientY;
+    const ctm = svg.getScreenCTM();
+    return ctm ? pt.matrixTransform(ctm.inverse()) : { x: posRef.current.x, y: posRef.current.y };
+  };
+
+  const handleCityPointerDown = (e: React.PointerEvent<SVGSVGElement>) => {
+    if (uiLockedRef.current) return;
+    if (e.pointerType === 'mouse' && e.button !== 0) return;
+    cityPointerRef.current = {
+      pointerId: e.pointerId,
+      startX: e.clientX,
+      startY: e.clientY,
+      dragging: false,
+    };
+  };
+
+  const handleCityPointerMove = (e: React.PointerEvent<SVGSVGElement>) => {
+    const cp = cityPointerRef.current;
+    if (!cp || cp.pointerId !== e.pointerId) return;
+    if (uiLockedRef.current) {
+      cityPointerRef.current = null;
+      fingerDragRef.current = { dx: 0, dy: 0 };
+      return;
+    }
+    if (!cp.dragging && Math.hypot(e.clientX - cp.startX, e.clientY - cp.startY) >= 14) {
+      cp.dragging = true;
+      setClickTarget(null);
+      pendingLocationRef.current = null;
+      try {
+        e.currentTarget.setPointerCapture(e.pointerId);
+      } catch {
+        // ignore
+      }
+    }
+    if (cp.dragging) {
+      const loc = clientToCitySvg(e.currentTarget, e.clientX, e.clientY);
+      const dx = loc.x - posRef.current.x;
+      const dy = loc.y - posRef.current.y;
+      const d = Math.hypot(dx, dy);
+      fingerDragRef.current = d < 18 ? { dx: 0, dy: 0 } : { dx: dx / d, dy: dy / d };
+    }
+  };
+
+  const endCityPointer = (e: React.PointerEvent<SVGSVGElement>) => {
+    const cp = cityPointerRef.current;
+    if (!cp || cp.pointerId !== e.pointerId) return;
+    const wasDrag = cp.dragging;
+    cityPointerRef.current = null;
+    fingerDragRef.current = { dx: 0, dy: 0 };
+    if (wasDrag) {
+      justDraggedCityRef.current = true;
+      window.setTimeout(() => {
+        justDraggedCityRef.current = false;
+      }, 120);
+    }
+  };
+
   const handleSvgGroundClick = (e: React.MouseEvent<SVGRectElement>) => {
+    if (justDraggedCityRef.current) return;
     const svg = e.currentTarget.ownerSVGElement;
     if (!svg) return;
-    const pt = svg.createSVGPoint();
-    pt.x = e.clientX;
-    pt.y = e.clientY;
-    const ctm = svg.getScreenCTM();
-    if (!ctm) return;
-    const loc = pt.matrixTransform(ctm.inverse());
+    const loc = clientToCitySvg(svg, e.clientX, e.clientY);
     pendingLocationRef.current = null;
     setClickTarget({ x: loc.x, y: loc.y });
   };
@@ -658,11 +742,16 @@ export const CityWorld: React.FC = () => {
 
   return (
     <div className="relative w-full h-full flex items-center justify-center overflow-hidden">
-      {/* Main Scrollable Open City SVG Viewport */}
+      {/* Main Scrollable Open City SVG Viewport (Responsive Portrait & Landscape Camera + Finger Drag) */}
       <svg
-        viewBox={`${camX} ${camY} ${CITY_VIEW_W} ${CITY_VIEW_H}`}
+        viewBox={`${camX} ${camY} ${cityViewW} ${cityViewH}`}
         preserveAspectRatio="xMidYMid slice"
-        className="w-full h-full select-none"
+        onPointerDown={handleCityPointerDown}
+        onPointerMove={handleCityPointerMove}
+        onPointerUp={endCityPointer}
+        onPointerCancel={endCityPointer}
+        style={{ touchAction: 'none' }}
+        className="w-full h-full select-none block"
         role="img"
         aria-label="Sriya's World Open Pastel City"
       >
@@ -967,9 +1056,9 @@ export const CityWorld: React.FC = () => {
         )}
       </svg>
 
-      {/* FLOATING CITY CONTROLS BAR (Top-Center Below Main HUD — hidden while inside Café/Mall interiors) */}
+      {/* FLOATING CITY CONTROLS BAR (Compact scrollable strip on narrow phones!) */}
       {activeInterior === null && (
-      <div className="fixed top-16 left-1/2 -translate-x-1/2 z-30 flex flex-wrap items-center justify-center gap-1.5 px-3 py-1.5 rounded-2xl glass-pastel border border-white shadow-lg max-w-[95vw]">
+      <div className="fixed top-14 sm:top-16 left-1/2 -translate-x-1/2 z-30 flex items-center gap-1.5 px-2.5 py-1.5 rounded-2xl glass-pastel border border-white shadow-lg max-w-[96vw] overflow-x-auto flex-nowrap sm:flex-wrap sm:justify-center">
         <button
           onClick={() => setShowCityMap(true)}
           className="px-3 py-1.5 rounded-xl bg-[#FF6FAD] text-white font-pixel text-[9px] flex items-center gap-1 shadow-sm"
@@ -1015,6 +1104,22 @@ export const CityWorld: React.FC = () => {
       </div>
       )}
 
+      {/* Mobile Contextual Building Door Enter Button */}
+      {shouldShowTouchControls && !uiLocked && nearestLocation && (
+        <div
+          style={{ bottom: 'calc(8.6rem + env(safe-area-inset-bottom, 0px))' }}
+          className="fixed left-1/2 -translate-x-1/2 z-30 pointer-events-auto"
+        >
+          <button
+            type="button"
+            onClick={() => activateLocation(nearestLocation.id)}
+            className="px-4 py-2 rounded-full bg-gradient-to-r from-[#FF6FAD] via-[#FF8EBF] to-[#75BDF5] text-white border-2 border-white shadow-xl font-pixel text-[9px] flex items-center gap-1.5 active:scale-95 transition"
+          >
+            <span>ENTER {nearestLocation.shortName.toUpperCase()} ♡</span>
+          </button>
+        </div>
+      )}
+
       {/* Mobile Touch Controls for Open City World */}
       {shouldShowTouchControls && !uiLocked && (
         <div
@@ -1053,6 +1158,7 @@ export const CityWorld: React.FC = () => {
               }}
               onOpenPhone={() => setActivePanel('iphone')}
               onOpenInventory={() => setShowCityMap(true)}
+              interactLabel={nearestLocation ? 'Enter ♡' : nearestNpc ? 'Talk' : 'Interact'}
             />
           </div>
         </div>

@@ -172,7 +172,7 @@ export const ApartmentWorld: React.FC = () => {
   const { latestAchievementBanner, unlockAchievement } = useWorld();
   const { cookingHistory, activeCupboardZone } = useKitchen();
   const { workoutHistory } = useGym();
-  const { mobileHubOpen, setMobileHubOpen } = useMobile();
+  const { mobileHubOpen, setMobileHubOpen, fingerDragDirRef, setFingerDragDir } = useMobile();
 
   // Real achievement triggers (ONLY unlock when the player actually completes each real activity!)
   useEffect(() => {
@@ -467,8 +467,13 @@ export const ApartmentWorld: React.FC = () => {
 
       if (!pausedRef.current) {
         const keys = heldKeysRef.current;
-        let vx = touchDirRef.current.dx;
-        let vy = touchDirRef.current.dy;
+        let vx = touchDirRef.current.dx + fingerDragDirRef.current.dx;
+        let vy = touchDirRef.current.dy + fingerDragDirRef.current.dy;
+        const mag = Math.hypot(vx, vy);
+        if (mag > 1) {
+          vx /= mag;
+          vy /= mag;
+        }
 
         if (keys.has('left')) vx -= 1;
         if (keys.has('right')) vx += 1;
@@ -557,6 +562,11 @@ export const ApartmentWorld: React.FC = () => {
           stopWalking();
           wasMoving = false;
           blockedWalkFrames = 0;
+        }
+      } else {
+        // Always reset active drag vector when paused/modal is open
+        if (fingerDragDirRef.current.dx !== 0 || fingerDragDirRef.current.dy !== 0) {
+          setFingerDragDir(0, 0);
         }
       }
 
@@ -777,13 +787,13 @@ export const ApartmentWorld: React.FC = () => {
         )}
       </AnimatePresence>
 
-      {/* Main Centered Interactive Apartment Viewport */}
-      <main className="w-full h-full pt-14 pb-4 px-2 sm:px-4 md:px-6 flex items-center justify-center">
+      {/* Main Interactive Apartment Viewport (Full-Bleed 100vw×100dvh on Mobile, Framed Card on Desktop) */}
+      <main className="w-full h-full p-0 md:pt-14 md:pb-4 md:px-6 flex items-center justify-center">
         <div
-          className={`relative w-full h-full max-w-[1540px] rounded-3xl overflow-hidden transition-all duration-700 flex items-center justify-center ${
+          className={`relative w-full h-full max-w-none md:max-w-[1540px] rounded-none md:rounded-3xl overflow-hidden transition-all duration-700 flex items-center justify-center ${
             isNight
-              ? 'bg-[#181D38]/85 ring-1 ring-[#CDBBFF]/30 shadow-[0_24px_80px_rgba(12,15,35,0.65)]'
-              : 'bg-white/55 ring-2 ring-white/85 shadow-[0_24px_80px_rgba(170,145,220,0.22)]'
+              ? 'bg-[#181D38]/85 ring-0 md:ring-1 md:ring-[#CDBBFF]/30 md:shadow-[0_24px_80px_rgba(12,15,35,0.65)]'
+              : 'bg-white/55 ring-0 md:ring-2 md:ring-white/85 md:shadow-[0_24px_80px_rgba(170,145,220,0.22)]'
           }`}
         >
           <div

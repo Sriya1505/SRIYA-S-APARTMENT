@@ -56,6 +56,9 @@ export const ApartmentHUD: React.FC<ApartmentHUDProps> = ({
     state,
     activePanel,
     toasts,
+    nearestDoor,
+    nearestObject,
+    approachAndUseDoor,
     setActivePanel,
     setTimeOfDay,
     toggleWeather,
@@ -145,6 +148,18 @@ export const ApartmentHUD: React.FC<ApartmentHUDProps> = ({
             />
             <span className="hidden xs:inline sm:inline font-pixel text-[9px]">
               {viewMode === 'isometric' ? '2D View' : 'Dollhouse'}
+            </span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setActivePanel('map')}
+            className={`sm:hidden h-8 px-2.5 rounded-full flex items-center gap-1 text-[11px] font-bold ${pillClass}`}
+            title="Open Floor Plan"
+          >
+            <span>{APARTMENT_ROOMS[state.currentRoom]?.icon}</span>
+            <span className="font-pixel text-[8px] max-w-[92px] truncate">
+              {APARTMENT_ROOMS[state.currentRoom]?.shortName}
             </span>
           </button>
 
@@ -470,6 +485,36 @@ export const ApartmentHUD: React.FC<ApartmentHUDProps> = ({
         )}
       </aside>
 
+      {/* MOBILE CONTEXTUAL DOOR ENTER / EXIT BUTTON (Always easy to tap near any door!) */}
+      {shouldShowTouchControls &&
+        !welcomeOpen &&
+        activePanel === null &&
+        !editMode &&
+        !shopOpen &&
+        !mobileHubOpen &&
+        viewMode === '2d' &&
+        state.currentRoom !== 'city' &&
+        nearestDoor && (
+          <div
+            style={{
+              bottom: 'calc(8.6rem + env(safe-area-inset-bottom, 0px))',
+            }}
+            className="fixed left-1/2 -translate-x-1/2 z-30 pointer-events-auto"
+          >
+            <button
+              type="button"
+              onClick={() => approachAndUseDoor(nearestDoor)}
+              className="px-4 py-2 rounded-full bg-gradient-to-r from-[#FF6FAD] via-[#FF8EBF] to-[#9B7CF6] text-white border-2 border-white shadow-xl font-pixel text-[9px] flex items-center gap-1.5 active:scale-95 transition"
+            >
+              <span>
+                {nearestDoor.side === 'bottom'
+                  ? `EXIT → ${APARTMENT_ROOMS[nearestDoor.targetRoom]?.shortName.toUpperCase() ?? 'OUT'}`
+                  : `ENTER ${APARTMENT_ROOMS[nearestDoor.targetRoom]?.shortName.toUpperCase() ?? ''} ♡`}
+              </span>
+            </button>
+          </div>
+        )}
+
       {/* MOBILE TOUCH CONTROLS OVERLAY (Virtual 360° Joystick + 5 Action Buttons) */}
       {shouldShowTouchControls &&
         !welcomeOpen &&
@@ -499,6 +544,15 @@ export const ApartmentHUD: React.FC<ApartmentHUDProps> = ({
                 onRunChange={onSetTouchRun}
                 onOpenPhone={() => setActivePanel(activePanel === 'iphone' ? null : 'iphone')}
                 onOpenInventory={() => setActivePanel('wardrobe')}
+                interactLabel={
+                  nearestDoor
+                    ? nearestDoor.side === 'bottom'
+                      ? 'Exit'
+                      : 'Enter ♡'
+                    : nearestObject
+                      ? 'Use'
+                      : 'Interact'
+                }
               />
             </div>
           </div>

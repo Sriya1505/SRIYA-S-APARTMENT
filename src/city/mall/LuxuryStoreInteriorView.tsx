@@ -343,7 +343,10 @@ export const LuxuryStoreInteriorView: React.FC<LuxuryStoreInteriorViewProps> = (
 
   const bgColor = isNike ? '#14161D' : isRolex ? '#0B3B2B' : isDining ? '#1E2442' : isSephora ? '#F9F8FB' : store.wallTint;
   const storeViewportW = useFullViewportWidth(900, 1840, 1280);
-  const storeViewX = Math.round((1440 - storeViewportW) / 2);
+  const storeViewX =
+    storeViewportW < 1440
+      ? Math.round(Math.max(0, Math.min(1440 - storeViewportW, playerX - storeViewportW * 0.5)))
+      : Math.round((1440 - storeViewportW) / 2);
 
   return (
     <div className="relative w-full h-full overflow-hidden select-none text-[#263052]" style={{ backgroundColor: bgColor }}>
@@ -501,7 +504,21 @@ export const LuxuryStoreInteriorView: React.FC<LuxuryStoreInteriorViewProps> = (
       )}
 
       {/* ==================== BESPOKE WALKABLE FLAGSHIP STORE INTERIOR SVG ==================== */}
-      <svg viewBox={`${storeViewX} 0 ${storeViewportW} 900`} preserveAspectRatio="xMidYMid slice" className="w-full h-full block pixel-crisp">
+      <svg
+        viewBox={`${storeViewX} 0 ${storeViewportW} 900`}
+        preserveAspectRatio="xMidYMid slice"
+        style={{ touchAction: 'none' }}
+        onPointerMove={(e) => {
+          if (e.buttons === 0 && e.pointerType === 'mouse') return;
+          if (inspectProduct || catalogOpen || compareOpen || fittingRoomOpen) return;
+          const r = e.currentTarget.getBoundingClientRect();
+          targetRef.current = {
+            x: Math.max(INTERIOR_BOUNDS.minX, Math.min(INTERIOR_BOUNDS.maxX, storeViewX + ((e.clientX - r.left) / r.width) * storeViewportW)),
+            y: Math.max(INTERIOR_BOUNDS.minY, Math.min(INTERIOR_BOUNDS.maxY, ((e.clientY - r.top) / r.height) * 900)),
+          };
+        }}
+        className="w-full h-full block pixel-crisp"
+      >
         {/* Full-bleed edge extension behind walls & floors so 16:9 / ultrawide screens have ZERO blank bars */}
         <rect x="-320" y="0" width="2080" height="584" fill={isNike ? '#171A23' : isSephora ? '#FFFFFF' : store.wallTint} />
         <rect x="-320" y="584" width="2080" height="316" fill={isNike ? 'url(#nikeMarbleFloor)' : 'url(#storeMarble)'} />

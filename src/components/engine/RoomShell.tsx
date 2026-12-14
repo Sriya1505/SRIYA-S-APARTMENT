@@ -1,9 +1,11 @@
-import React from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { useApartment } from '../../context/ApartmentContext';
 import { APARTMENT_ROOMS } from '../../data/apartmentData';
 import { GRID_SIZE, useCustomization } from '../../editor/CustomizationContext';
 import { PlacedFurnitureLayer } from '../../editor/PlacedFurnitureLayer';
 import { PlayerCharacter } from '../../character/PlayerCharacter';
+import { useMobile } from '../../mobile/MobileContext';
+import { useResponsiveCamera } from '../../mobile/useResponsiveCamera';
 import { IPhoneSprite } from '../../personal/IPhoneSprite';
 import { PLACEABLE_PHONE_ROOMS, usePersonal } from '../../personal/PersonalContext';
 import { NpcVisitorSprite } from '../../world/NpcVisitorSprite';
@@ -44,10 +46,12 @@ export const RoomShell: React.FC<RoomShellProps> = ({
     standUpFromSeat,
     activeRoute,
     walkTarget,
+    setWalkTarget,
     clickRipple,
     walkToPoint,
     approachAndUseDoor,
     triggerRoomAction,
+    activePanel,
     setActivePanel,
     setTooltip,
     showHotspots,
@@ -73,13 +77,35 @@ export const RoomShell: React.FC<RoomShellProps> = ({
   const effectiveFloor =
     customStyle.floor === 'default' ? floorPattern : customStyle.floor;
 
+  const { setFingerDragDir } = useMobile();
   const nextRouteRoom = activeRoute.length >= 2 ? activeRoute[1] : null;
 
-  // Keep the full 1440×900 room viewport visible at all times so left, right, top & bottom doors are NEVER clipped!
-  const viewW = 1440;
-  const viewH = 900;
-  const camX = 0;
-  const camY = 0;
+  // Responsive camera: full 1440×900 room on desktop; smooth zoomed-in follow camera on mobile & portrait tablets!
+  const { camX, camY, viewW, viewH, isZoomedMobile } = useResponsiveCamera({
+    worldW: 1440,
+    worldH: 900,
+    targetX: state.character.x,
+    targetY: state.character.y,
+    keepDesktopFullRoom: true,
+    mobilePortraitViewH: 850,
+    mobileLandscapeViewH: 740,
+  });
+
+  // Unified Finger-Drag Continuous Movement (Touch & Mouse drag anywhere on gameplay area)
+  const dragStateRef = useRef<{
+    pointerId: number;
+    startClientX: number;
+    startClientY: number;
+    dragging: boolean;
+  } | null>(null);
+  const justDraggedRef = useRef(false);
+  const [dragGuidePos, setDragGuidePos] = useState<{ x: number; y: number } | null>(null);
+
+  useEffect(() => {
+    return () => {
+      setFingerDragDir(0, 0);
+    };
+  }, [room.id, setFingerDragDir]);
 
   const clientToSvg = (svg: SVGSVGElement, clientX: number, clientY: number) => {
     const pt = svg.createSVGPoint();
@@ -89,7 +115,74 @@ export const RoomShell: React.FC<RoomShellProps> = ({
     return ctm ? pt.matrixTransform(ctm.inverse()) : { x: 720, y: 720 };
   };
 
+  const updateDragMovement = (svg: SVGSVGElement, clientX: number, clientY: number) => {
+    const loc = clientToSvg(svg, clientX, clientY);
+    const clampedX = Math.max(room.walkBounds.minX, Math.min(room.walkBounds.maxX, loc.x));
+    const clampedY = Math.max(room.walkBounds.minY, Math.min(room.walkBounds.maxY, loc.y));
+    setDragGuidePos({ x: clampedX, y: clampedY });
+
+    const dx = loc.x - state.character.x;
+    const dy = loc.y - state.character.y;
+    const dist = Math.hypot(dx, dy);
+    if (dist < 16) {
+      setFingerDragDir(0, 0);
+      return;
+    }
+    setFingerDragDir(dx / dist, dy / dist);
+  };
+
+  const handleSvgPointerDown = (e: React.PointerEvent<SVGSVGElement>) => {
+    if (editMode || activePanel !== null) return;
+    if (e.pointerType === 'mouse' && e.button !== 0) return;
+    dragStateRef.current = {
+      pointerId: e.pointerId,
+      startClientX: e.clientX,
+      startClientY: e.clientY,
+      dragging: false,
+    };
+  };
+
+  const handleSvgPointerMove = (e: React.PointerEvent<SVGSVGElement>) => {
+    const ds = dragStateRef.current;
+    if (!ds || ds.pointerId !== e.pointerId) return;
+    if (editMode || activePanel !== null) {
+      dragStateRef.current = null;
+      setFingerDragDir(0, 0);
+      setDragGuidePos(null);
+      return;
+    }
+    const movedDist = Math.hypot(e.clientX - ds.startClientX, e.clientY - ds.startClientY);
+    if (!ds.dragging && movedDist >= 14) {
+      ds.dragging = true;
+      setWalkTarget(null);
+      try {
+        e.currentTarget.setPointerCapture(e.pointerId);
+      } catch {
+        // ignore unsupported pointer capture
+      }
+    }
+    if (ds.dragging) {
+      updateDragMovement(e.currentTarget, e.clientX, e.clientY);
+    }
+  };
+
+  const endSvgPointer = (e: React.PointerEvent<SVGSVGElement>) => {
+    const ds = dragStateRef.current;
+    if (!ds || ds.pointerId !== e.pointerId) return;
+    const wasDragging = ds.dragging;
+    dragStateRef.current = null;
+    setFingerDragDir(0, 0);
+    setDragGuidePos(null);
+    if (wasDragging) {
+      justDraggedRef.current = true;
+      window.setTimeout(() => {
+        justDraggedRef.current = false;
+      }, 120);
+    }
+  };
+
   const handleFloorClick = (e: React.MouseEvent<SVGRectElement>) => {
+    if (justDraggedRef.current) return;
     if (editMode) {
       setSelectedPlacedUid(null);
       return;
@@ -97,6 +190,18 @@ export const RoomShell: React.FC<RoomShellProps> = ({
     const svg = e.currentTarget.ownerSVGElement;
     if (!svg) return;
     const loc = clientToSvg(svg, e.clientX, e.clientY);
+
+    // Smart Touch Door Snap: tapping near any room door walks Sriya smoothly to & through that door!
+    const nearTappedDoor = room.doors.find(
+      (d) =>
+        Math.hypot(loc.x - d.x, loc.y - d.y) <= 88 ||
+        Math.hypot(loc.x - d.spawnX, loc.y - d.spawnY) <= 72
+    );
+    if (nearTappedDoor) {
+      approachAndUseDoor(nearTappedDoor);
+      return;
+    }
+
     const clampedX = Math.max(room.walkBounds.minX, Math.min(room.walkBounds.maxX, loc.x));
     const clampedY = Math.max(room.walkBounds.minY, Math.min(room.walkBounds.maxY, loc.y));
     walkToPoint(clampedX, clampedY);
@@ -138,18 +243,27 @@ export const RoomShell: React.FC<RoomShellProps> = ({
   return (
     <svg
       viewBox={`${camX} ${camY} ${viewW} ${viewH}`}
-      preserveAspectRatio="xMidYMid meet"
+      preserveAspectRatio={isZoomedMobile ? 'xMidYMid slice' : 'xMidYMid meet'}
+      onPointerDown={handleSvgPointerDown}
+      onPointerMove={handleSvgPointerMove}
+      onPointerUp={endSvgPointer}
+      onPointerCancel={endSvgPointer}
       onDragOver={(e) => {
         if (editMode) e.preventDefault();
       }}
       onDrop={handleDropOnRoom}
       style={{
+        touchAction: 'none',
         filter:
           customStyle.brightness !== 100
             ? `brightness(${customStyle.brightness / 100})`
             : undefined,
       }}
-      className="w-full h-full max-w-[1600px] max-h-[1000px] select-none transition-[filter] duration-300"
+      className={
+        isZoomedMobile
+          ? 'w-full h-full select-none transition-[filter] duration-300 block'
+          : 'w-full h-full max-w-[1600px] max-h-[1000px] select-none transition-[filter] duration-300'
+      }
       role="img"
       aria-label={`My Dream Apartment — ${room.name}`}
     >
@@ -256,6 +370,23 @@ export const RoomShell: React.FC<RoomShellProps> = ({
 
       {/* User-Placed Custom Rugs (under character) */}
       <PlacedFurnitureLayer roomId={room.id} layerFilter="rug" />
+
+      {/* Subtle Pastel Finger-Drag Guide Ring while Dragging */}
+      {!editMode && dragGuidePos && (
+        <g style={{ pointerEvents: 'none' }}>
+          <ellipse
+            cx={dragGuidePos.x}
+            cy={dragGuidePos.y}
+            rx="22"
+            ry="9"
+            fill="#FF9FCB"
+            fillOpacity="0.22"
+            stroke="#FF6FAD"
+            strokeWidth="2.4"
+          />
+          <circle cx={dragGuidePos.x} cy={dragGuidePos.y} r="4.5" fill="#FF6FAD" />
+        </g>
+      )}
 
       {/* Subtle Pastel Walk Destination & Click Ripple Marker */}
       {!editMode && walkTarget && room.id !== 'exterior' && (() => {

@@ -1,4 +1,4 @@
-import React, { createContext, useCallback, useContext, useEffect, useState } from 'react';
+import React, { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
 
 export const MOBILE_SETTINGS_KEY = 'sriyas-world-mobile-v1';
 
@@ -7,6 +7,7 @@ export type ControlSize = 'sm' | 'md' | 'lg';
 export type ControlLayout = 'standard' | 'swapped';
 export type TouchControlVisibility = 'auto' | 'always' | 'off';
 export type OrientationPref = 'auto' | 'landscape' | 'portrait';
+export type DeviceLayoutMode = 'mobile-portrait' | 'mobile-landscape' | 'tablet' | 'desktop';
 
 export interface MobileSettings {
   graphicsQuality: GraphicsQuality;
@@ -46,6 +47,9 @@ function loadMobileSettings(): MobileSettings {
 interface MobileContextValue {
   settings: MobileSettings;
   updateSettings: (patch: Partial<MobileSettings>) => void;
+  viewportWidth: number;
+  viewportHeight: number;
+  deviceLayout: DeviceLayoutMode;
   isMobileViewport: boolean;
   isTouchDevice: boolean;
   shouldShowTouchControls: boolean;
@@ -59,24 +63,41 @@ interface MobileContextValue {
   vibrate: (ms?: number) => void;
   mobileHubOpen: boolean;
   setMobileHubOpen: React.Dispatch<React.SetStateAction<boolean>>;
+  /** Live finger-drag direction vector ref (zero re-render per frame!) */
+  fingerDragDirRef: React.MutableRefObject<{ dx: number; dy: number }>;
+  setFingerDragDir: (dx: number, dy: number) => void;
 }
 
 const MobileContext = createContext<MobileContextValue | null>(null);
 
+function computeDeviceLayout(w: number, h: number): DeviceLayoutMode {
+  if (w < 768 && h >= w) return 'mobile-portrait';
+  if (h < 540 && w > h) return 'mobile-landscape';
+  if (w < 1024) return 'tablet';
+  return 'desktop';
+}
+
 export const MobileProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const [settings, setSettings] = useState<MobileSettings>(() => loadMobileSettings());
-  const [isMobileViewport, setIsMobileViewport] = useState(() =>
-    typeof window !== 'undefined' ? window.innerWidth < 768 : false
-  );
+  const [viewport, setViewport] = useState(() => ({
+    w: typeof window !== 'undefined' ? window.innerWidth : 1440,
+    h: typeof window !== 'undefined' ? window.innerHeight : 900,
+  }));
   const [isTouchDevice, setIsTouchDevice] = useState(() =>
     typeof window !== 'undefined'
       ? 'ontouchstart' in window || navigator.maxTouchPoints > 0
       : false
   );
+  const deviceLayout = computeDeviceLayout(viewport.w, viewport.h);
+  const isMobileViewport = deviceLayout === 'mobile-portrait' || deviceLayout === 'mobile-landscape';
   const [deferredPrompt, setDeferredPrompt] = useState<BeforeInstallPromptEvent | null>(null);
   const [swUpdateReady, setSwUpdateReady] = useState(false);
   const [waitingWorker, setWaitingWorker] = useState<ServiceWorker | null>(null);
   const [mobileHubOpen, setMobileHubOpen] = useState(false);
+  const fingerDragDirRef = useRef<{ dx: number; dy: number }>({ dx: 0, dy: 0 });
+  const setFingerDragDir = useCallback((dx: number, dy: number) => {
+    fingerDragDirRef.current = { dx, dy };
+  }, []);
 
   const ua = typeof navigator !== 'undefined' ? navigator.userAgent : '';
   const isIOS = /iPad|iPhone|iPod/.test(ua);
@@ -98,14 +119,18 @@ export const MobileProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     root.classList.add(`gfx-${settings.graphicsQuality}`);
   }, [settings]);
 
-  // Responsive viewport listener
+  // Responsive viewport & orientation listener
   useEffect(() => {
     const onResize = () => {
-      setIsMobileViewport(window.innerWidth < 768);
+      setViewport({ w: window.innerWidth, h: window.innerHeight });
       setIsTouchDevice('ontouchstart' in window || navigator.maxTouchPoints > 0);
     };
     window.addEventListener('resize', onResize);
-    return () => window.removeEventListener('resize', onResize);
+    window.addEventListener('orientationchange', onResize);
+    return () => {
+      window.removeEventListener('resize', onResize);
+      window.removeEventListener('orientationchange', onResize);
+    };
   }, []);
 
   // Capture Android Chrome PWA install prompt (never auto-installs!)
@@ -188,6 +213,9 @@ export const MobileProvider: React.FC<{ children: React.ReactNode }> = ({ childr
       value={{
         settings,
         updateSettings,
+        viewportWidth: viewport.w,
+        viewportHeight: viewport.h,
+        deviceLayout,
         isMobileViewport,
         isTouchDevice,
         shouldShowTouchControls,
@@ -201,6 +229,8 @@ export const MobileProvider: React.FC<{ children: React.ReactNode }> = ({ childr
         vibrate,
         mobileHubOpen,
         setMobileHubOpen,
+        fingerDragDirRef,
+        setFingerDragDir,
       }}
     >
       {children}
